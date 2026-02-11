@@ -1,0 +1,2 @@
+ALTER TABLE checklist_items ADD COLUMN IF NOT EXISTS description VARCHAR(1000);
+ALTER TABLE checklist_items ADD COLUMN IF NOT EXISTS comment VARCHAR(1000);

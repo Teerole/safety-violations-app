@@ -17,6 +17,8 @@ import java.time.LocalDateTime;
 public class ChecklistItemDto {
     private Long id;
     private String itemText;
+    private String description;
+    private String comment;
     private Boolean isCompleted;
     private Integer sortOrder;
     private LocalDateTime completedAt;

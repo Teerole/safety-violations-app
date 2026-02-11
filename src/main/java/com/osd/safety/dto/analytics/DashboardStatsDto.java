@@ -20,6 +20,7 @@ public class DashboardStatsDto {
     private long activeUsers;
     private long totalViolations;
     private long activeViolations;
+    private long resolvedViolations;
     private long totalRequests;
     private long pendingRequests;
     

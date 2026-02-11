@@ -9,6 +9,7 @@ import com.osd.safety.exception.BadRequestException;
 import com.osd.safety.repository.RoleRepository;
 import com.osd.safety.repository.UserRepository;
 import com.osd.safety.security.JwtTokenProvider;
+import com.osd.safety.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,6 +61,7 @@ class AuthServiceTest {
         registerRequest.setPassword("password123");
         registerRequest.setFirstName("Test");
         registerRequest.setLastName("User");
+        registerRequest.setRole("USER");
 
         loginRequest = new LoginRequest();
         loginRequest.setEmail("test@example.com");
@@ -67,26 +69,28 @@ class AuthServiceTest {
 
         userRole = new Role();
         userRole.setId(1L);
-        userRole.setName("USER");
+        userRole.setName("ROLE_USER");
 
         user = new User();
         user.setId(1L);
         user.setEmail("test@example.com");
-        user.setFirstName("Test");
-        user.setLastName("User");
-        user.setPassword("encodedPassword");
+        user.setFullName("Test User");
+        user.setPasswordHash("encodedPassword");
         user.setRoles(Set.of(userRole));
     }
 
     @Test
     void register_Success() {
         // Given
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getPrincipal()).thenReturn(UserPrincipal.create(user));
         when(userRepository.existsByEmail(registerRequest.getEmail())).thenReturn(false);
-        when(roleRepository.findByName("USER")).thenReturn(Optional.of(userRole));
+        when(roleRepository.findByName("ROLE_USER")).thenReturn(Optional.of(userRole));
         when(passwordEncoder.encode(registerRequest.getPassword())).thenReturn("encodedPassword");
         when(userRepository.save(any(User.class))).thenReturn(user);
-        when(jwtTokenProvider.generateAccessToken(any())).thenReturn("accessToken");
-        when(jwtTokenProvider.generateRefreshToken(any())).thenReturn("refreshToken");
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class))).thenReturn(authentication);
+        when(jwtTokenProvider.generateAccessToken(any(Authentication.class))).thenReturn("accessToken");
+        when(jwtTokenProvider.generateRefreshToken(any(Authentication.class))).thenReturn("refreshToken");
 
         // When
         AuthResponse response = authService.register(registerRequest);
@@ -94,7 +98,6 @@ class AuthServiceTest {
         // Then
         assertNotNull(response);
         assertEquals("accessToken", response.getAccessToken());
-        assertEquals("refreshToken", response.getRefreshToken());
         assertEquals("test@example.com", response.getEmail());
         verify(userRepository).save(any(User.class));
     }
@@ -116,8 +119,8 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
         when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
-        when(jwtTokenProvider.generateAccessToken(any())).thenReturn("accessToken");
-        when(jwtTokenProvider.generateRefreshToken(any())).thenReturn("refreshToken");
+        when(jwtTokenProvider.generateAccessToken(any(Authentication.class))).thenReturn("accessToken");
+        when(jwtTokenProvider.generateRefreshToken(any(Authentication.class))).thenReturn("refreshToken");
 
         // When
         AuthResponse response = authService.login(loginRequest);

@@ -26,9 +26,8 @@ class UserRepositoryTest {
         // Given
         User user = new User();
         user.setEmail("test@example.com");
-        user.setPassword("password");
-        user.setFirstName("Test");
-        user.setLastName("User");
+        user.setPasswordHash("password");
+        user.setFullName("Test User");
         entityManager.persist(user);
         entityManager.flush();
 
@@ -38,7 +37,7 @@ class UserRepositoryTest {
         // Then
         assertTrue(found.isPresent());
         assertEquals("test@example.com", found.get().getEmail());
-        assertEquals("Test", found.get().getFirstName());
+        assertEquals("Test User", found.get().getFullName());
     }
 
     @Test
@@ -55,9 +54,8 @@ class UserRepositoryTest {
         // Given
         User user = new User();
         user.setEmail("exists@example.com");
-        user.setPassword("password");
-        user.setFirstName("Test");
-        user.setLastName("User");
+        user.setPasswordHash("password");
+        user.setFullName("Test User");
         entityManager.persist(user);
         entityManager.flush();
 

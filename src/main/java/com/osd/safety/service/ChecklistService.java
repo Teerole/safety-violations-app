@@ -105,6 +105,7 @@ public class ChecklistService {
             ChecklistItem item = ChecklistItem.builder()
                     .checklist(checklist)
                     .itemText(templateItem.getItemText())
+                    .description(templateItem.getDescription())
                     .sortOrder(templateItem.getSortOrder())
                     .isCompleted(false)
                     .build();
@@ -175,10 +176,21 @@ public class ChecklistService {
                 .build();
     }
 
+    @Transactional
+    public ChecklistItemDto updateItemComment(Long itemId, String comment) {
+        ChecklistItem item = itemRepository.findById(itemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Пункт чек-листа", "id", itemId));
+        item.setComment(comment);
+        item = itemRepository.save(item);
+        return mapItemToDto(item);
+    }
+
     private ChecklistItemDto mapItemToDto(ChecklistItem item) {
         return ChecklistItemDto.builder()
                 .id(item.getId())
                 .itemText(item.getItemText())
+                .description(item.getDescription())
+                .comment(item.getComment())
                 .isCompleted(item.getIsCompleted())
                 .sortOrder(item.getSortOrder())
                 .completedAt(item.getCompletedAt())

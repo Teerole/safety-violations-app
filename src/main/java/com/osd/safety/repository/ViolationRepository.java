@@ -46,4 +46,7 @@ public interface ViolationRepository extends JpaRepository<Violation, Long> {
 
     @Query("SELECT COUNT(v) FROM Violation v WHERE v.createdAt >= :startDate AND v.createdAt <= :endDate")
     long countByDateRange(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+
+    @Query("SELECT CAST(v.createdAt AS date), COUNT(v) FROM Violation v WHERE v.createdAt >= :startDate AND v.createdAt <= :endDate GROUP BY CAST(v.createdAt AS date) ORDER BY CAST(v.createdAt AS date)")
+    List<Object[]> countByDateGrouped(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
 }

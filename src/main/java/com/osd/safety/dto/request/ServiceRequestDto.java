@@ -1,5 +1,6 @@
 package com.osd.safety.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.osd.safety.entity.enums.RequestStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -28,4 +29,20 @@ public class ServiceRequestDto {
     private String description;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    
+    /**
+     * Alias for userName to match frontend expectations
+     */
+    @JsonProperty("userFullName")
+    public String getUserFullName() {
+        return userName;
+    }
+    
+    /**
+     * Alias for serviceTitle to match frontend expectations
+     */
+    @JsonProperty("serviceName")
+    public String getServiceName() {
+        return serviceTitle;
+    }
 }

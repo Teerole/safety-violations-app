@@ -39,29 +39,30 @@ public class MessageService {
     }
 
     public List<ConversationDto> getConversations(Long userId) {
-        List<Object> partners = messageRepository.findConversationPartners(userId);
+        List<Long> partnerIds = messageRepository.findConversationPartnerIds(userId);
         List<ConversationDto> conversations = new ArrayList<>();
 
-        for (Object partner : partners) {
-            if (partner instanceof User user) {
-                // Получаем последнее сообщение
-                Page<Message> lastMessages = messageRepository.findConversation(
-                        userId, user.getId(), Pageable.ofSize(1));
-                
-                Message lastMessage = lastMessages.hasContent() ? lastMessages.getContent().get(0) : null;
+        for (Long partnerId : partnerIds) {
+            User user = userRepository.findById(partnerId).orElse(null);
+            if (user == null) continue;
 
-                // Считаем непрочитанные
-                long unreadCount = messageRepository.countUnreadMessages(userId);
+            // Получаем последнее сообщение
+            Page<Message> lastMessages = messageRepository.findConversation(
+                    userId, user.getId(), Pageable.ofSize(1));
+            
+            Message lastMessage = lastMessages.hasContent() ? lastMessages.getContent().get(0) : null;
 
-                conversations.add(ConversationDto.builder()
-                        .partnerId(user.getId())
-                        .partnerName(user.getFullName())
-                        .partnerAvatarUrl(user.getAvatarUrl())
-                        .lastMessage(lastMessage != null ? lastMessage.getContent() : null)
-                        .lastMessageAt(lastMessage != null ? lastMessage.getCreatedAt() : null)
-                        .unreadCount(unreadCount)
-                        .build());
-            }
+            // Считаем непрочитанные
+            long unreadCount = messageRepository.countUnreadMessages(userId);
+
+            conversations.add(ConversationDto.builder()
+                    .partnerId(user.getId())
+                    .partnerName(user.getFullName())
+                    .partnerAvatarUrl(user.getAvatarUrl())
+                    .lastMessage(lastMessage != null ? lastMessage.getContent() : null)
+                    .lastMessageAt(lastMessage != null ? lastMessage.getCreatedAt() : null)
+                    .unreadCount(unreadCount)
+                    .build());
         }
 
         return conversations.stream()

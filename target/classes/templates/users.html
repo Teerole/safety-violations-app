@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пользователи - Охрана труда</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --primary-color: #2c5f2d;
+            --secondary-color: #97bc62;
+        }
+        body {
+            background-color: #f8f9fa;
+        }
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: 250px;
+            background-color: var(--primary-color);
+            padding-top: 1rem;
+            overflow-y: auto;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 0.75rem 1rem;
+            margin: 0.2rem 0.5rem;
+            border-radius: 0.5rem;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+        }
+        .stat-card {
+            border: none;
+            border-radius: 1rem;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            background-color: var(--secondary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        .role-badge {
+            font-size: 0.75rem;
+        }
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        .btn-primary:hover {
+            background-color: #234a24;
+            border-color: #234a24;
+        }
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: #6c757d;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <!-- Защита по роли -->
+    <script>
+        (function() {
+            const token = localStorage.getItem('token');
+            if (!token) { window.location.replace('/login'); return; }
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const roles = user.roles || [];
+            if (!roles.includes('ROLE_ADMIN') && !roles.includes('ADMIN')) {
+                if (roles.includes('ROLE_SPECIALIST') || roles.includes('SPECIALIST')) window.location.replace('/specialist/dashboard');
+                else if (roles.includes('ROLE_USER') || roles.includes('USER')) window.location.replace('/dashboard');
+                else window.location.replace('/login');
+                return;
+            }
+        })();
+    </script>
+
+    <!-- Боковая панель -->
+    <nav class="sidebar">
+        <div class="text-center mb-4">
+            <i class="bi bi-shield-check text-white" style="font-size: 2rem;"></i>
+            <h5 class="text-white mt-2">Админ-панель</h5>
+        </div>
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link" href="/admin/dashboard">
+                    <i class="bi bi-speedometer2 me-2"></i>Дашборд
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link active" href="/admin/users">
+                    <i class="bi bi-people me-2"></i>Пользователи
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/admin/violations">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Нарушения
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/admin/requests">
+                    <i class="bi bi-list-ul me-2"></i>Заявки
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/admin/safety">
+                    <i class="bi bi-geo-alt me-2"></i>Безопасность
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/admin/services">
+                    <i class="bi bi-gear me-2"></i>Услуги
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/admin/news">
+                    <i class="bi bi-newspaper me-2"></i>Новости
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/admin/analytics">
+                    <i class="bi bi-graph-up me-2"></i>Аналитика
+                </a>
+            </li>
+            <hr class="text-white mx-3">
+            <li class="nav-item">
+                <a class="nav-link" href="/admin/settings">
+                    <i class="bi bi-gear-fill me-2"></i>Настройки
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-danger" href="#" onclick="logout()">
+                    <i class="bi bi-box-arrow-left me-2"></i>Выход
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Основной контент -->
+    <main class="main-content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-people me-2"></i>Управление пользователями</h2>
+            <div>
+                <span class="text-muted me-3" id="currentDate"></span>
+            </div>
+        </div>
+
+        <!-- Статистика -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon bg-primary bg-opacity-10 text-primary me-3">
+                            <i class="bi bi-people"></i>
+                        </div>
+                        <div>
+                            <h3 class="mb-0" id="totalUsers">-</h3>
+                            <small class="text-muted">Всего</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon bg-success bg-opacity-10 text-success me-3">
+                            <i class="bi bi-person-check"></i>
+                        </div>
+                        <div>
+                            <h3 class="mb-0" id="activeUsers">-</h3>
+                            <small class="text-muted">Активных</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon bg-warning bg-opacity-10 text-warning me-3">
+                            <i class="bi bi-person-badge"></i>
+                        </div>
+                        <div>
+                            <h3 class="mb-0" id="specialistUsers">-</h3>
+                            <small class="text-muted">Специалистов</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="stat-icon bg-danger bg-opacity-10 text-danger me-3">
+                            <i class="bi bi-person-x"></i>
+                        </div>
+                        <div>
+                            <h3 class="mb-0" id="blockedUsers">-</h3>
+                            <small class="text-muted">Заблокировано</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Фильтры -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Поиск</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" id="searchQuery" 
+                                   placeholder="Имя, email или телефон..." 
+                                   onkeyup="if(event.key === 'Enter') searchUsers()">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Роль</label>
+                        <select class="form-select" id="filterRole" onchange="loadUsers()">
+                            <option value="">Все роли</option>
+                            <option value="USER">Пользователь</option>
+                            <option value="SPECIALIST">Специалист</option>
+                            <option value="ADMIN">Администратор</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Статус</label>
+                        <select class="form-select" id="filterStatus" onchange="loadUsers()">
+                            <option value="">Все</option>
+                            <option value="active">Активные</option>
+                            <option value="blocked">Заблокированные</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" onclick="searchUsers()">
+                            <i class="bi bi-search me-1"></i>Найти
+                        </button>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                            <i class="bi bi-x-circle me-1"></i>Сбросить
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Таблица пользователей -->
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Пользователь</th>
+                                <th>Email</th>
+                                <th>Телефон</th>
+                                <th>Роли</th>
+                                <th>Статус</th>
+                                <th>Регистрация</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTable">
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <div class="spinner-border spinner-border-sm me-2"></div>Загрузка...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Пагинация -->
+                <nav id="pagination" class="mt-3"></nav>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модальное окно: Детали пользователя -->
+    <div class="modal fade" id="userDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-person-circle me-2"></i>Информация о пользователе</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="userDetails">
+                    <!-- Заполняется через JavaScript -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Управление ролями -->
+    <div class="modal fade" id="rolesModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-person-badge me-2"></i>Управление ролями</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="rolesUserId">
+                    <p class="mb-3">Пользователь: <strong id="rolesUserName"></strong></p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Текущие роли:</label>
+                        <div id="currentRoles" class="mb-2">
+                            <!-- Заполняется через JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Добавить роль:</label>
+                        <div class="d-flex gap-2">
+                            <select class="form-select" id="newRole">
+                                <option value="">Выберите роль</option>
+                                <option value="USER">Пользователь</option>
+                                <option value="SPECIALIST">Специалист</option>
+                                <option value="ADMIN">Администратор</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="addRole()">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Подтверждение -->
+    <div class="modal fade" id="confirmModal" tabindex="-1">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Подтверждение</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirmMessage"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-danger" id="confirmButton">Подтвердить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const token = localStorage.getItem('token');
+        
+        // Проверка авторизации
+        (function checkAuth() {
+            if (!token) {
+                window.location.replace('/login');
+                document.body.innerHTML = '<div class="d-flex justify-content-center align-items-center" style="height:100vh"><div class="spinner-border text-primary"></div></div>';
+                return;
+            }
+        })();
+        
+        let currentPage = 0;
+        let allUsers = [];
+        let stats = { total: 0, active: 0, specialists: 0, blocked: 0 };
+
+        // Загрузка пользователей
+        async function loadUsers(page = 0) {
+            currentPage = page;
+            const role = document.getElementById('filterRole').value;
+            const status = document.getElementById('filterStatus').value;
+            
+            let url = `/api/users?page=${page}&size=10`;
+            
+            // Если выбрана роль, используем отдельный эндпоинт
+            if (role) {
+                url = `/api/users/role/${role}?page=${page}&size=10`;
+            }
+            
+            try {
+                const response = await fetch(url, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 403) {
+                        alert('Доступ запрещен. Требуются права администратора.');
+                        window.location.href = '/dashboard';
+                        return;
+                    }
+                    throw new Error('Ошибка загрузки');
+                }
+                
+                const data = await response.json();
+                allUsers = data.content || [];
+                
+                // Фильтрация по статусу на клиенте
+                let filteredUsers = allUsers;
+                if (status === 'active') {
+                    filteredUsers = allUsers.filter(u => u.isActive !== false);
+                } else if (status === 'blocked') {
+                    filteredUsers = allUsers.filter(u => u.isActive === false);
+                }
+                
+                renderUsersTable(filteredUsers);
+                renderPagination(data);
+                updateStats(data);
+            } catch (error) {
+                console.error('Ошибка загрузки пользователей:', error);
+                document.getElementById('usersTable').innerHTML = 
+                    '<tr><td colspan="8" class="text-center text-danger py-4">Ошибка загрузки данных</td></tr>';
+            }
+        }
+
+        // Поиск пользователей
+        async function searchUsers() {
+            const query = document.getElementById('searchQuery').value.trim();
+            
+            if (!query) {
+                loadUsers();
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/users/search?query=${encodeURIComponent(query)}&page=0&size=10`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (!response.ok) throw new Error('Ошибка поиска');
+                
+                const data = await response.json();
+                allUsers = data.content || [];
+                
+                renderUsersTable(allUsers);
+                renderPagination(data);
+            } catch (error) {
+                console.error('Ошибка поиска:', error);
+            }
+        }
+
+        // Отрисовка таблицы
+        function renderUsersTable(users) {
+            const tbody = document.getElementById('usersTable');
+            
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Пользователи не найдены</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = users.map(user => `
+                <tr>
+                    <td>${user.id}</td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="user-avatar me-2">
+                                ${user.avatarUrl 
+                                    ? `<img src="${user.avatarUrl}" class="user-avatar" alt="">` 
+                                    : getInitials(user.fullName)}
+                            </div>
+                            <div>
+                                <div class="fw-medium">${user.fullName || 'Н/Д'}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>${user.email}</td>
+                    <td>${user.phone || '-'}</td>
+                    <td>${renderRoles(user.roles)}</td>
+                    <td>
+                        ${user.isActive !== false 
+                            ? '<span class="badge bg-success">Активен</span>' 
+                            : '<span class="badge bg-danger">Заблокирован</span>'}
+                    </td>
+                    <td>${formatDate(user.createdAt)}</td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-primary" onclick="showUserDetails(${user.id})" title="Подробнее">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button class="btn btn-outline-warning" onclick="showRolesModal(${user.id})" title="Роли">
+                                <i class="bi bi-person-badge"></i>
+                            </button>
+                            ${user.isActive !== false 
+                                ? `<button class="btn btn-outline-danger" onclick="confirmBlockUser(${user.id}, '${escapeHtml(user.fullName)}')" title="Заблокировать">
+                                    <i class="bi bi-lock"></i>
+                                   </button>`
+                                : `<button class="btn btn-outline-success" onclick="confirmUnblockUser(${user.id}, '${escapeHtml(user.fullName)}')" title="Разблокировать">
+                                    <i class="bi bi-unlock"></i>
+                                   </button>`}
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Отрисовка ролей
+        function renderRoles(roles) {
+            if (!roles || roles.length === 0) return '<span class="badge bg-secondary">Нет ролей</span>';
+            
+            return roles.map(role => {
+                // Удаляем префикс ROLE_ если есть
+                const roleName = (role.name || role).replace('ROLE_', '');
+                const colors = {
+                    'ADMIN': 'danger',
+                    'SPECIALIST': 'warning',
+                    'USER': 'primary'
+                };
+                const labels = {
+                    'ADMIN': 'Админ',
+                    'SPECIALIST': 'Специалист',
+                    'USER': 'Пользователь'
+                };
+                return `<span class="badge bg-${colors[roleName] || 'secondary'} role-badge me-1">${labels[roleName] || roleName}</span>`;
+            }).join('');
+        }
+
+        // Показать детали пользователя
+        async function showUserDetails(userId) {
+            try {
+                const response = await fetch(`/api/users/${userId}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (!response.ok) throw new Error('Ошибка загрузки');
+                
+                const user = await response.json();
+                
+                document.getElementById('userDetails').innerHTML = `
+                    <div class="row">
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="user-avatar mx-auto mb-2" style="width: 100px; height: 100px; font-size: 2rem;">
+                                ${user.avatarUrl 
+                                    ? `<img src="${user.avatarUrl}" class="user-avatar" style="width: 100px; height: 100px;" alt="">` 
+                                    : getInitials(user.fullName)}
+                            </div>
+                            <h5>${user.fullName || 'Н/Д'}</h5>
+                            <p class="text-muted mb-0">${renderRoles(user.roles)}</p>
+                        </div>
+                        <div class="col-md-8">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">ID:</th>
+                                    <td>${user.id}</td>
+                                </tr>
+                                <tr>
+                                    <th>Email:</th>
+                                    <td>${user.email}</td>
+                                </tr>
+                                <tr>
+                                    <th>Телефон:</th>
+                                    <td>${user.phone || 'Не указан'}</td>
+                                </tr>
+                                <tr>
+                                    <th>Статус:</th>
+                                    <td>${user.isActive !== false 
+                                        ? '<span class="badge bg-success">Активен</span>' 
+                                        : '<span class="badge bg-danger">Заблокирован</span>'}</td>
+                                </tr>
+                                <tr>
+                                    <th>Отслеживание:</th>
+                                    <td>${user.isTrackingEnabled 
+                                        ? '<span class="badge bg-info">Включено</span>' 
+                                        : '<span class="badge bg-secondary">Выключено</span>'}</td>
+                                </tr>
+                                <tr>
+                                    <th>Дата регистрации:</th>
+                                    <td>${formatDateTime(user.createdAt)}</td>
+                                </tr>
+                                <tr>
+                                    <th>Последнее обновление:</th>
+                                    <td>${formatDateTime(user.updatedAt)}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                `;
+                
+                new bootstrap.Modal(document.getElementById('userDetailsModal')).show();
+            } catch (error) {
+                console.error('Ошибка загрузки деталей:', error);
+                alert('Ошибка загрузки информации о пользователе');
+            }
+        }
+
+        // Показать модальное окно управления ролями
+        async function showRolesModal(userId) {
+            try {
+                const response = await fetch(`/api/users/${userId}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (!response.ok) throw new Error('Ошибка загрузки');
+                
+                const user = await response.json();
+                
+                document.getElementById('rolesUserId').value = userId;
+                document.getElementById('rolesUserName').textContent = user.fullName;
+                
+                const currentRolesDiv = document.getElementById('currentRoles');
+                if (user.roles && user.roles.length > 0) {
+                    currentRolesDiv.innerHTML = user.roles.map(role => {
+                        const roleName = role.name || role;
+                        return `
+                            <span class="badge bg-primary me-1 mb-1" style="font-size: 0.9rem;">
+                                ${getRoleLabel(roleName)}
+                                <button type="button" class="btn-close btn-close-white ms-1" 
+                                        style="font-size: 0.6rem;" 
+                                        onclick="removeRole('${roleName}')"
+                                        title="Удалить роль"></button>
+                            </span>
+                        `;
+                    }).join('');
+                } else {
+                    currentRolesDiv.innerHTML = '<span class="text-muted">Нет ролей</span>';
+                }
+                
+                new bootstrap.Modal(document.getElementById('rolesModal')).show();
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert('Ошибка загрузки данных пользователя');
+            }
+        }
+
+        // Добавить роль
+        async function addRole() {
+            const userId = document.getElementById('rolesUserId').value;
+            const role = document.getElementById('newRole').value;
+            
+            if (!role) {
+                alert('Выберите роль');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/users/${userId}/roles/${role}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Ошибка добавления роли');
+                }
+                
+                // Обновляем модальное окно и таблицу
+                showRolesModal(userId);
+                loadUsers(currentPage);
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert(error.message);
+            }
+        }
+
+        // Удалить роль
+        async function removeRole(role) {
+            const userId = document.getElementById('rolesUserId').value;
+            
+            try {
+                const response = await fetch(`/api/users/${userId}/roles/${role}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Ошибка удаления роли');
+                }
+                
+                // Обновляем модальное окно и таблицу
+                showRolesModal(userId);
+                loadUsers(currentPage);
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert(error.message);
+            }
+        }
+
+        // Подтверждение блокировки
+        function confirmBlockUser(userId, userName) {
+            document.getElementById('confirmMessage').textContent = 
+                `Вы уверены, что хотите заблокировать пользователя "${userName}"?`;
+            document.getElementById('confirmButton').onclick = () => blockUser(userId);
+            new bootstrap.Modal(document.getElementById('confirmModal')).show();
+        }
+
+        // Подтверждение разблокировки
+        function confirmUnblockUser(userId, userName) {
+            document.getElementById('confirmMessage').textContent = 
+                `Вы уверены, что хотите разблокировать пользователя "${userName}"?`;
+            document.getElementById('confirmButton').className = 'btn btn-success';
+            document.getElementById('confirmButton').onclick = () => unblockUser(userId);
+            new bootstrap.Modal(document.getElementById('confirmModal')).show();
+        }
+
+        // Заблокировать пользователя
+        async function blockUser(userId) {
+            try {
+                const response = await fetch(`/api/users/${userId}/block`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (!response.ok) throw new Error('Ошибка блокировки');
+                
+                bootstrap.Modal.getInstance(document.getElementById('confirmModal')).hide();
+                loadUsers(currentPage);
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert('Ошибка блокировки пользователя');
+            }
+        }
+
+        // Разблокировать пользователя
+        async function unblockUser(userId) {
+            try {
+                const response = await fetch(`/api/users/${userId}/unblock`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (!response.ok) throw new Error('Ошибка разблокировки');
+                
+                bootstrap.Modal.getInstance(document.getElementById('confirmModal')).hide();
+                loadUsers(currentPage);
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert('Ошибка разблокировки пользователя');
+            }
+        }
+
+        // Обновление статистики
+        function updateStats(data) {
+            const total = data.totalElements || 0;
+            document.getElementById('totalUsers').textContent = total;
+            
+            // Подсчет статистики из загруженных данных
+            const users = data.content || [];
+            const active = users.filter(u => u.isActive !== false).length;
+            const blocked = users.filter(u => u.isActive === false).length;
+            const specialists = users.filter(u => {
+                if (!u.roles) return false;
+                return u.roles.some(r => (r.name || r).replace('ROLE_', '') === 'SPECIALIST');
+            }).length;
+            
+            document.getElementById('activeUsers').textContent = active;
+            document.getElementById('blockedUsers').textContent = blocked;
+            document.getElementById('specialistUsers').textContent = specialists;
+        }
+
+        // Пагинация
+        function renderPagination(data) {
+            const nav = document.getElementById('pagination');
+            if (!data.totalPages || data.totalPages <= 1) {
+                nav.innerHTML = '';
+                return;
+            }
+            
+            let html = '<ul class="pagination justify-content-center">';
+            
+            html += `<li class="page-item ${data.first ? 'disabled' : ''}">
+                        <a class="page-link" href="#" onclick="loadUsers(${currentPage - 1}); return false;">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                     </li>`;
+            
+            // Показываем максимум 5 страниц
+            let startPage = Math.max(0, currentPage - 2);
+            let endPage = Math.min(data.totalPages - 1, startPage + 4);
+            startPage = Math.max(0, endPage - 4);
+            
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<li class="page-item ${i === currentPage ? 'active' : ''}">
+                            <a class="page-link" href="#" onclick="loadUsers(${i}); return false;">${i + 1}</a>
+                         </li>`;
+            }
+            
+            html += `<li class="page-item ${data.last ? 'disabled' : ''}">
+                        <a class="page-link" href="#" onclick="loadUsers(${currentPage + 1}); return false;">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                     </li>`;
+            
+            html += '</ul>';
+            html += `<div class="text-center text-muted small">
+                        Показано ${data.numberOfElements} из ${data.totalElements}
+                     </div>`;
+            nav.innerHTML = html;
+        }
+
+        // Сброс фильтров
+        function resetFilters() {
+            document.getElementById('searchQuery').value = '';
+            document.getElementById('filterRole').value = '';
+            document.getElementById('filterStatus').value = '';
+            loadUsers();
+        }
+
+        // Вспомогательные функции
+        function getInitials(name) {
+            if (!name) return '?';
+            return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+        }
+
+        function getRoleLabel(role) {
+            // Удаляем префикс ROLE_ если есть
+            const cleanRole = role.replace('ROLE_', '');
+            const labels = {
+                'ADMIN': 'Администратор',
+                'SPECIALIST': 'Специалист',
+                'USER': 'Пользователь'
+            };
+            return labels[cleanRole] || cleanRole;
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            return new Date(dateStr).toLocaleDateString('ru-RU');
+        }
+
+        function formatDateTime(dateStr) {
+            if (!dateStr) return '-';
+            return new Date(dateStr).toLocaleString('ru-RU');
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/['"]/g, '');
+        }
+
+        // Выход из системы
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+        }
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('ru-RU', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+            
+            loadUsers();
+        });
+
+        // Table Sorting (event delegation for dynamic content)
+        document.addEventListener('click', function(e) {
+            const th = e.target.closest('table thead th');
+            if (!th) return;
+            const table = th.closest('table');
+            const tbody = table.querySelector('tbody');
+            if (!tbody) return;
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            if (rows.length <= 1) return;
+            const idx = Array.from(th.parentNode.children).indexOf(th);
+            const asc = th.dataset.sortDir !== 'asc';
+            th.dataset.sortDir = asc ? 'asc' : 'desc';
+            th.parentNode.querySelectorAll('th').forEach(function(h) {
+                let icon = h.querySelector('.sort-icon');
+                if (!icon) { icon = document.createElement('i'); icon.className = 'bi bi-arrow-down-up sort-icon'; icon.style.cssText = 'font-size:0.7em;opacity:0.4;margin-left:4px;'; h.appendChild(icon); }
+                icon.className = 'bi bi-arrow-down-up sort-icon'; icon.style.opacity = '0.4';
+            });
+            let icon = th.querySelector('.sort-icon');
+            if (!icon) { icon = document.createElement('i'); icon.className = 'bi sort-icon'; icon.style.cssText = 'font-size:0.7em;margin-left:4px;'; th.appendChild(icon); }
+            icon.className = asc ? 'bi bi-arrow-up sort-icon' : 'bi bi-arrow-down sort-icon';
+            icon.style.opacity = '1';
+            rows.sort(function(a, b) {
+                const cellA = a.children[idx]; const cellB = b.children[idx];
+                if (!cellA || !cellB) return 0;
+                let valA = (cellA.textContent || '').trim();
+                let valB = (cellB.textContent || '').trim();
+                const numA = parseFloat(valA.replace(/[^\d.,%-]/g, '').replace(',', '.'));
+                const numB = parseFloat(valB.replace(/[^\d.,%-]/g, '').replace(',', '.'));
+                if (!isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '') return asc ? numA - numB : numB - numA;
+                return asc ? valA.localeCompare(valB, 'ru') : valB.localeCompare(valA, 'ru');
+            });
+            rows.forEach(function(row) { tbody.appendChild(row); });
+        });
+    </script>
+</body>
+</html>

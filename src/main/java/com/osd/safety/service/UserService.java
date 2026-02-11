@@ -53,7 +53,9 @@ public class UserService {
     }
 
     public Page<UserDto> getUsersByRole(String roleName, Pageable pageable) {
-        return userRepository.findActiveByRoleName(roleName, pageable).map(this::mapToDto);
+        // Добавляем префикс ROLE_ если его нет
+        String fullRoleName = roleName.startsWith("ROLE_") ? roleName : "ROLE_" + roleName;
+        return userRepository.findActiveByRoleName(fullRoleName, pageable).map(this::mapToDto);
     }
 
     @Transactional
@@ -115,12 +117,14 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Пользователь", "id", userId));
         
-        Role role = roleRepository.findByName(roleName)
+        // Добавляем префикс ROLE_ если его нет
+        String fullRoleName = roleName.startsWith("ROLE_") ? roleName : "ROLE_" + roleName;
+        Role role = roleRepository.findByName(fullRoleName)
                 .orElseThrow(() -> new BadRequestException("Роль не найдена: " + roleName));
         
         user.addRole(role);
         user = userRepository.save(user);
-        log.info("Пользователю {} назначена роль {}", user.getEmail(), roleName);
+        log.info("Пользователю {} назначена роль {}", user.getEmail(), fullRoleName);
         return mapToDto(user);
     }
 
@@ -129,12 +133,14 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Пользователь", "id", userId));
         
-        Role role = roleRepository.findByName(roleName)
+        // Добавляем префикс ROLE_ если его нет
+        String fullRoleName = roleName.startsWith("ROLE_") ? roleName : "ROLE_" + roleName;
+        Role role = roleRepository.findByName(fullRoleName)
                 .orElseThrow(() -> new BadRequestException("Роль не найдена: " + roleName));
         
         user.removeRole(role);
         user = userRepository.save(user);
-        log.info("У пользователя {} удалена роль {}", user.getEmail(), roleName);
+        log.info("У пользователя {} удалена роль {}", user.getEmail(), fullRoleName);
         return mapToDto(user);
     }
 

@@ -98,6 +98,16 @@ public class ChecklistController {
         return ResponseEntity.ok(item);
     }
 
+    @PutMapping("/items/{itemId}/comment")
+    @Operation(summary = "Добавить комментарий к пункту чек-листа")
+    public ResponseEntity<ChecklistItemDto> updateItemComment(
+            @PathVariable Long itemId,
+            @RequestBody java.util.Map<String, String> body) {
+        String comment = body.get("comment");
+        ChecklistItemDto item = checklistService.updateItemComment(itemId, comment);
+        return ResponseEntity.ok(item);
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Удалить чек-лист")
     public ResponseEntity<Void> deleteChecklist(@PathVariable Long id) {

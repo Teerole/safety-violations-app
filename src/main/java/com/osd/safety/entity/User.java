@@ -39,6 +39,15 @@ public class User {
     @Column(length = 50)
     private String phone;
 
+    @Column(length = 255)
+    private String position;
+
+    @Column(length = 255)
+    private String specialization;
+
+    @Column(name = "certificate_number", length = 100)
+    private String certificateNumber;
+
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 

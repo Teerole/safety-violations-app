@@ -23,9 +23,9 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             @Param("userId2") Long userId2,
             Pageable pageable);
 
-    @Query("SELECT DISTINCT CASE WHEN m.sender.id = :userId THEN m.receiver ELSE m.sender END " +
+    @Query("SELECT DISTINCT CASE WHEN m.sender.id = :userId THEN m.receiver.id ELSE m.sender.id END " +
            "FROM Message m WHERE m.sender.id = :userId OR m.receiver.id = :userId")
-    List<Object> findConversationPartners(@Param("userId") Long userId);
+    List<Long> findConversationPartnerIds(@Param("userId") Long userId);
 
     @Query("SELECT m FROM Message m WHERE m.receiver.id = :userId AND m.isRead = false")
     List<Message> findUnreadMessages(@Param("userId") Long userId);

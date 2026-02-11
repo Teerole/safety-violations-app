@@ -6,6 +6,7 @@ import com.osd.safety.entity.LocationLog;
 import com.osd.safety.entity.User;
 import com.osd.safety.exception.ResourceNotFoundException;
 import com.osd.safety.repository.LocationLogRepository;
+import com.osd.safety.repository.SosAlertRepository;
 import com.osd.safety.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ public class LocationService {
 
     private final LocationLogRepository locationRepository;
     private final UserRepository userRepository;
+    private final SosAlertRepository sosAlertRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
     @Transactional
@@ -86,15 +88,19 @@ public class LocationService {
     }
 
     private LocationDto mapToDto(LocationLog location) {
+        Long userId = location.getUser().getId();
+        boolean hasSos = sosAlertRepository.hasActiveSosAlert(userId);
+        
         return LocationDto.builder()
                 .id(location.getId())
-                .userId(location.getUser().getId())
+                .userId(userId)
                 .userName(location.getUser().getFullName())
                 .latitude(location.getLatitude())
                 .longitude(location.getLongitude())
                 .address(location.getAddress())
                 .accuracy(location.getAccuracy())
                 .recordedAt(location.getRecordedAt())
+                .hasSos(hasSos)
                 .build();
     }
 }

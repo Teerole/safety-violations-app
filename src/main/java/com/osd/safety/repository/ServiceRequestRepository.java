@@ -17,6 +17,8 @@ public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, 
 
     Page<ServiceRequest> findByUserId(Long userId, Pageable pageable);
 
+    Page<ServiceRequest> findByUserIdAndStatus(Long userId, RequestStatus status, Pageable pageable);
+
     Page<ServiceRequest> findBySpecialistId(Long specialistId, Pageable pageable);
 
     Page<ServiceRequest> findByStatus(RequestStatus status, Pageable pageable);

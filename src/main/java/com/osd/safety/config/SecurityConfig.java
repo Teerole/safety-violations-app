@@ -88,8 +88,14 @@ public class SecurityConfig {
                         // Статические ресурсы
                         .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/images/**").permitAll()
                         
-                        // Thymeleaf страницы
-                        .requestMatchers("/login", "/register", "/error").permitAll()
+                        // Thymeleaf страницы (HTML страницы публичны, данные защищены через API)
+                        .requestMatchers("/login", "/register", "/register/**", "/error").permitAll()
+                        .requestMatchers("/dashboard", "/services", "/violations", "/violations/**",
+                                         "/requests", "/messages", "/safety", "/safety/**",
+                                         "/profile", "/news/**", "/checklists", "/reference").permitAll()
+                        .requestMatchers("/uploads/**").permitAll()
+                        .requestMatchers("/admin/**").permitAll()
+                        .requestMatchers("/specialist/**").permitAll()
                         
                         // Админские эндпоинты
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

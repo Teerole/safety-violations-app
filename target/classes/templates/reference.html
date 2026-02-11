@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Справка - Охрана труда</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <style>
+        :root { --primary-color: #2c5f2d; }
+        body { background-color: #f8f9fa; }
+        .navbar { background-color: var(--primary-color) !important; }
+        .btn-primary { background-color: var(--primary-color); border-color: var(--primary-color); }
+        .btn-primary:hover { background-color: #234a24; border-color: #234a24; }
+        .accordion-button:not(.collapsed) { background-color: rgba(44, 95, 45, 0.1); color: var(--primary-color); }
+    </style>
+</head>
+<body>
+    <script>
+        (function() {
+            const token = localStorage.getItem('token');
+            if (!token) { window.location.replace('/login'); return; }
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const roles = user.roles || [];
+            if (roles.includes('ROLE_ADMIN') || roles.includes('ADMIN')) {
+                window.location.replace('/admin/dashboard'); return;
+            }
+            if (roles.includes('ROLE_SPECIALIST') || roles.includes('SPECIALIST')) {
+                window.location.replace('/specialist/dashboard'); return;
+            }
+        })();
+    </script>
+
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard"><i class="bi bi-shield-check me-2"></i>Охрана труда</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-house-door me-1"></i>Главная</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/violations"><i class="bi bi-exclamation-triangle me-1"></i>Нарушения</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/checklists"><i class="bi bi-check2-square me-1"></i>Чек-листы</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/safety"><i class="bi bi-geo-alt me-1"></i>Безопасность</a></li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item"><a class="nav-link" href="/messages"><i class="bi bi-chat-dots me-1"></i>Сообщения</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle me-1"></i>Профиль
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="/profile"><i class="bi bi-person me-2"></i>Мой профиль</a></li>
+                            <li><a class="dropdown-item" href="/requests"><i class="bi bi-list-ul me-2"></i>Мои заявки</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>Выход</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container my-4">
+        <h2 class="mb-4"><i class="bi bi-question-circle me-2"></i>Справка и документация</h2>
+
+        <div class="row">
+            <div class="col-md-8">
+                <!-- FAQ -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-patch-question me-2"></i>Часто задаваемые вопросы</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="accordion" id="faqAccordion">
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                        Как сообщить о нарушении безопасности?
+                                    </button>
+                                </h2>
+                                <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body">
+                                        <ol>
+                                            <li>Перейдите в раздел "Нарушения" в главном меню</li>
+                                            <li>Нажмите кнопку "Сообщить о нарушении"</li>
+                                            <li>Заполните форму, указав категорию, описание и местоположение</li>
+                                            <li>При возможности прикрепите фотографии</li>
+                                            <li>Нажмите "Отправить"</li>
+                                        </ol>
+                                        <p class="mb-0">Ваше сообщение будет рассмотрено специалистом по охране труда.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                        Как использовать кнопку SOS?
+                                    </button>
+                                </h2>
+                                <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body">
+                                        <p>Кнопка SOS предназначена для экстренных ситуаций, угрожающих жизни и здоровью.</p>
+                                        <p>При нажатии:</p>
+                                        <ul>
+                                            <li>Система определит ваше местоположение (при согласии)</li>
+                                            <li>Сигнал немедленно поступит специалистам по безопасности</li>
+                                            <li>Вам будет оказана экстренная помощь</li>
+                                        </ul>
+                                        <p class="text-danger mb-0"><strong>Внимание!</strong> Используйте SOS только в реальных чрезвычайных ситуациях.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                        Что такое таймер безопасности?
+                                    </button>
+                                </h2>
+                                <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body">
+                                        <p>Таймер безопасности - это инструмент для контроля выполнения опасных работ.</p>
+                                        <p>Как использовать:</p>
+                                        <ol>
+                                            <li>Перед началом опасной работы создайте таймер</li>
+                                            <li>Укажите название задачи и предполагаемое время выполнения</li>
+                                            <li>По завершении работы подтвердите свою безопасность</li>
+                                        </ol>
+                                        <p class="mb-0">Если вы не подтвердите безопасность вовремя, специалисты получат уведомление.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                                        Как пользоваться чек-листами?
+                                    </button>
+                                </h2>
+                                <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body">
+                                        <p>Чек-листы помогают систематически проверять соблюдение требований безопасности.</p>
+                                        <ol>
+                                            <li>Перейдите в раздел "Чек-листы"</li>
+                                            <li>Выберите шаблон из списка слева</li>
+                                            <li>Отмечайте выполненные пункты проверки</li>
+                                            <li>По завершении нажмите "Завершить проверку"</li>
+                                        </ol>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">
+                                        Как подать заявку на услугу?
+                                    </button>
+                                </h2>
+                                <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body">
+                                        <ol>
+                                            <li>Перейдите в раздел "Мои заявки" через меню профиля</li>
+                                            <li>Нажмите "Новая заявка"</li>
+                                            <li>Выберите нужную услугу из списка</li>
+                                            <li>Добавьте описание при необходимости</li>
+                                            <li>Нажмите "Отправить"</li>
+                                        </ol>
+                                        <p class="mb-0">Специалист рассмотрит вашу заявку и свяжется с вами.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <!-- Контакты -->
+                <div class="card mb-4">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="mb-0"><i class="bi bi-telephone me-2"></i>Экстренные контакты</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><i class="bi bi-telephone-fill text-danger me-2"></i><strong>Скорая помощь:</strong> 103</p>
+                        <p><i class="bi bi-telephone-fill text-danger me-2"></i><strong>Пожарная охрана:</strong> 101</p>
+                        <p><i class="bi bi-telephone-fill text-danger me-2"></i><strong>Единый номер:</strong> 112</p>
+                        <hr>
+                        <p><i class="bi bi-building me-2"></i><strong>Служба охраны труда:</strong></p>
+                        <p class="mb-0">Телефон: +7 (XXX) XXX-XX-XX</p>
+                    </div>
+                </div>
+
+                <!-- Полезные ссылки -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-link-45deg me-2"></i>Полезные ссылки</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2">
+                                <a href="/violations" class="text-decoration-none">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>Сообщить о нарушении
+                                </a>
+                            </li>
+                            <li class="mb-2">
+                                <a href="/checklists" class="text-decoration-none">
+                                    <i class="bi bi-check2-square me-2"></i>Чек-листы проверок
+                                </a>
+                            </li>
+                            <li class="mb-2">
+                                <a href="/safety" class="text-decoration-none">
+                                    <i class="bi bi-geo-alt me-2"></i>Безопасность и таймеры
+                                </a>
+                            </li>
+                            <li class="mb-2">
+                                <a href="/requests" class="text-decoration-none">
+                                    <i class="bi bi-list-ul me-2"></i>Мои заявки
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/messages" class="text-decoration-none">
+                                    <i class="bi bi-chat-dots me-2"></i>Написать специалисту
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+        }
+    </script>
+</body>
+</html>

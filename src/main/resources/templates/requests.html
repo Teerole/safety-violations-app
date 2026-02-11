@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои заявки - Охрана труда</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <style>
+        :root { --primary-color: #2c5f2d; }
+        body { background-color: #f8f9fa; }
+        .navbar { background-color: var(--primary-color) !important; }
+        .btn-primary { background-color: var(--primary-color); border-color: var(--primary-color); }
+        .btn-primary:hover { background-color: #234a24; border-color: #234a24; }
+    </style>
+</head>
+<body>
+    <script>
+        (function() {
+            const token = localStorage.getItem('token');
+            if (!token) { window.location.replace('/login'); return; }
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const roles = user.roles || [];
+            if (roles.includes('ROLE_ADMIN') || roles.includes('ADMIN')) {
+                window.location.replace('/admin/dashboard'); return;
+            }
+            if (roles.includes('ROLE_SPECIALIST') || roles.includes('SPECIALIST')) {
+                window.location.replace('/specialist/dashboard'); return;
+            }
+        })();
+    </script>
+
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard"><i class="bi bi-shield-check me-2"></i>Охрана труда</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-house-door me-1"></i>Главная</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/violations"><i class="bi bi-exclamation-triangle me-1"></i>Нарушения</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/safety"><i class="bi bi-geo-alt me-1"></i>Безопасность</a></li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item"><a class="nav-link" href="/messages"><i class="bi bi-chat-dots me-1"></i>Сообщения</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle me-1"></i>Профиль
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="/profile"><i class="bi bi-person me-2"></i>Мой профиль</a></li>
+                            <li><a class="dropdown-item active" href="/requests"><i class="bi bi-list-ul me-2"></i>Мои заявки</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>Выход</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container my-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-list-ul me-2"></i>Мои заявки</h2>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newRequestModal">
+                <i class="bi bi-plus-circle me-1"></i>Новая заявка
+            </button>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Статус</label>
+                        <select class="form-select" id="filterStatus" onchange="loadRequests()">
+                            <option value="">Все</option>
+                            <option value="PENDING">Ожидает</option>
+                            <option value="ACCEPTED">Принята</option>
+                            <option value="IN_PROGRESS">В работе</option>
+                            <option value="COMPLETED">Выполнена</option>
+                            <option value="REJECTED">Отклонена</option>
+                            <option value="CANCELLED">Отменена</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Услуга</th>
+                                <th>Описание</th>
+                                <th>Статус</th>
+                                <th>Специалист</th>
+                                <th>Дата</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requestsTable">
+                            <tr><td colspan="7" class="text-center text-muted">Загрузка...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <nav id="pagination" class="mt-3"></nav>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модальное окно: Новая заявка -->
+    <div class="modal fade" id="newRequestModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Создать заявку</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="requestForm">
+                        <div class="mb-3">
+                            <label class="form-label">Услуга *</label>
+                            <select class="form-select" id="serviceId" required>
+                                <option value="">Выберите услугу</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Описание</label>
+                            <textarea class="form-control" id="description" rows="3" placeholder="Опишите вашу заявку..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" onclick="submitRequest()">
+                        <i class="bi bi-send me-1"></i>Отправить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Детали -->
+    <div class="modal fade" id="detailsModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Детали заявки</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="requestDetails"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const token = localStorage.getItem('token');
+        let currentPage = 0;
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+        }
+
+        async function loadServices() {
+            try {
+                const response = await fetch('/api/services', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const services = await response.json();
+                
+                const select = document.getElementById('serviceId');
+                const content = services.content || services;
+                select.innerHTML = '<option value="">Выберите услугу</option>' +
+                    content.map(s => `<option value="${s.id}">${s.title || s.name}</option>`).join('');
+            } catch (error) {
+                console.error('Ошибка загрузки услуг:', error);
+            }
+        }
+
+        async function loadRequests(page = 0) {
+            currentPage = page;
+            const status = document.getElementById('filterStatus').value;
+            let url = `/api/requests/my?page=${page}&size=10`;
+            if (status) url += `&status=${status}`;
+            
+            
+            try {
+                const response = await fetch(url, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await response.json();
+                
+                const tbody = document.getElementById('requestsTable');
+                const content = data.content || data;
+                
+                if (content.length > 0) {
+                    tbody.innerHTML = content.map(r => `
+                        <tr>
+                            <td>${r.id}</td>
+                            <td>${r.serviceName || r.serviceTitle || 'Н/Д'}</td>
+                            <td>${r.description ? r.description.substring(0, 50) + '...' : '-'}</td>
+                            <td><span class="badge bg-${getStatusColor(r.status)}">${getStatusText(r.status)}</span></td>
+                            <td>${r.specialistName || '-'}</td>
+                            <td>${new Date(r.createdAt).toLocaleDateString('ru-RU')}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" onclick="showDetails(${r.id})">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                ${r.status === 'PENDING' ? `
+                                    <button class="btn btn-sm btn-outline-danger" onclick="cancelRequest(${r.id})">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                ` : ''}
+                            </td>
+                        </tr>
+                    `).join('');
+                    
+                    if (data.totalPages) renderPagination(data);
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Нет заявок</td></tr>';
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки:', error);
+            }
+        }
+
+        async function submitRequest() {
+            const data = {
+                serviceId: document.getElementById('serviceId').value,
+                description: document.getElementById('description').value
+            };
+            
+            if (!data.serviceId) {
+                alert('Выберите услугу');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/requests', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('newRequestModal')).hide();
+                    document.getElementById('requestForm').reset();
+                    loadRequests();
+                    alert('Заявка успешно создана!');
+                } else {
+                    const error = await response.json();
+                    alert(error.message || 'Ошибка при создании заявки');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert('Ошибка подключения');
+            }
+        }
+
+        async function showDetails(id) {
+            try {
+                const response = await fetch(`/api/requests/${id}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const r = await response.json();
+                
+                document.getElementById('requestDetails').innerHTML = `
+                    <p><strong>ID:</strong> ${r.id}</p>
+                    <p><strong>Услуга:</strong> ${r.serviceName || r.serviceTitle || 'Н/Д'}</p>
+                    <p><strong>Статус:</strong> <span class="badge bg-${getStatusColor(r.status)}">${getStatusText(r.status)}</span></p>
+                    <p><strong>Специалист:</strong> ${r.specialistName || 'Не назначен'}</p>
+                    <p><strong>Создана:</strong> ${new Date(r.createdAt).toLocaleString('ru-RU')}</p>
+                    ${r.updatedAt ? `<p><strong>Обновлена:</strong> ${new Date(r.updatedAt).toLocaleString('ru-RU')}</p>` : ''}
+                    <hr>
+                    <p><strong>Описание:</strong></p>
+                    <p>${r.description || 'Нет описания'}</p>
+                `;
+                
+                new bootstrap.Modal(document.getElementById('detailsModal')).show();
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        async function cancelRequest(id) {
+            if (!confirm('Вы уверены, что хотите отменить заявку?')) return;
+            
+            try {
+                const response = await fetch(`/api/requests/${id}/cancel`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (response.ok) {
+                    loadRequests(currentPage);
+                    alert('Заявка отменена');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        function renderPagination(data) {
+            const nav = document.getElementById('pagination');
+            if (data.totalPages <= 1) { nav.innerHTML = ''; return; }
+            
+            let html = '<ul class="pagination justify-content-center">';
+            html += `<li class="page-item ${data.first ? 'disabled' : ''}"><a class="page-link" href="#" onclick="loadRequests(${currentPage - 1})">Назад</a></li>`;
+            for (let i = 0; i < data.totalPages; i++) {
+                html += `<li class="page-item ${i === currentPage ? 'active' : ''}"><a class="page-link" href="#" onclick="loadRequests(${i})">${i + 1}</a></li>`;
+            }
+            html += `<li class="page-item ${data.last ? 'disabled' : ''}"><a class="page-link" href="#" onclick="loadRequests(${currentPage + 1})">Далее</a></li>`;
+            html += '</ul>';
+            nav.innerHTML = html;
+        }
+
+        function getStatusColor(status) {
+            const colors = { 'PENDING': 'warning', 'ACCEPTED': 'info', 'IN_PROGRESS': 'primary', 'COMPLETED': 'success', 'REJECTED': 'danger', 'CANCELLED': 'secondary' };
+            return colors[status] || 'secondary';
+        }
+
+        function getStatusText(status) {
+            const texts = { 'PENDING': 'Ожидает', 'ACCEPTED': 'Принята', 'IN_PROGRESS': 'В работе', 'COMPLETED': 'Выполнена', 'REJECTED': 'Отклонена', 'CANCELLED': 'Отменена' };
+            return texts[status] || status;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadServices();
+            loadRequests();
+        });
+
+        // Table Sorting (event delegation for dynamic content)
+        document.addEventListener('click', function(e) {
+            const th = e.target.closest('table thead th');
+            if (!th) return;
+            const table = th.closest('table');
+            const tbody = table.querySelector('tbody');
+            if (!tbody) return;
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            if (rows.length <= 1) return;
+            const idx = Array.from(th.parentNode.children).indexOf(th);
+            const asc = th.dataset.sortDir !== 'asc';
+            th.dataset.sortDir = asc ? 'asc' : 'desc';
+            th.parentNode.querySelectorAll('th').forEach(function(h) {
+                let icon = h.querySelector('.sort-icon');
+                if (!icon) { icon = document.createElement('i'); icon.className = 'bi bi-arrow-down-up sort-icon'; icon.style.cssText = 'font-size:0.7em;opacity:0.4;margin-left:4px;'; h.appendChild(icon); }
+                icon.className = 'bi bi-arrow-down-up sort-icon'; icon.style.opacity = '0.4';
+            });
+            let icon = th.querySelector('.sort-icon');
+            if (!icon) { icon = document.createElement('i'); icon.className = 'bi sort-icon'; icon.style.cssText = 'font-size:0.7em;margin-left:4px;'; th.appendChild(icon); }
+            icon.className = asc ? 'bi bi-arrow-up sort-icon' : 'bi bi-arrow-down sort-icon';
+            icon.style.opacity = '1';
+            rows.sort(function(a, b) {
+                const cellA = a.children[idx]; const cellB = b.children[idx];
+                if (!cellA || !cellB) return 0;
+                let valA = (cellA.textContent || '').trim();
+                let valB = (cellB.textContent || '').trim();
+                const numA = parseFloat(valA.replace(/[^\d.,%-]/g, '').replace(',', '.'));
+                const numB = parseFloat(valB.replace(/[^\d.,%-]/g, '').replace(',', '.'));
+                if (!isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '') return asc ? numA - numB : numB - numA;
+                return asc ? valA.localeCompare(valB, 'ru') : valB.localeCompare(valA, 'ru');
+            });
+            rows.forEach(function(row) { tbody.appendChild(row); });
+        });
+    </script>
+</body>
+</html>

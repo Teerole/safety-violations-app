@@ -1,0 +1,7 @@
+com\osd\safety\service\SosAlertServiceTest.class
+com\osd\safety\repository\UserRepositoryTest.class
+com\osd\safety\controller\ViolationControllerTest.class
+com\osd\safety\service\ViolationServiceTest.class
+com\osd\safety\service\AuthServiceTest.class
+com\osd\safety\controller\AuthControllerTest.class
+com\osd\safety\SafetyApplicationTests.class

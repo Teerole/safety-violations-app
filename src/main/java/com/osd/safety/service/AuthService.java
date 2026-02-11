@@ -46,20 +46,27 @@ public class AuthService {
             throw new BadRequestException("Пользователь с таким email уже существует");
         }
 
-        // Получаем роль USER
-        Role userRole = roleRepository.findByName("ROLE_USER")
-                .orElseThrow(() -> new BadRequestException("Роль USER не найдена"));
+        boolean isSpecialist = "SPECIALIST".equalsIgnoreCase(request.getRole());
+        String roleName = isSpecialist ? "ROLE_SPECIALIST" : "ROLE_USER";
+        Role role = roleRepository.findByName(roleName)
+                .orElseThrow(() -> new BadRequestException("Роль " + roleName + " не найдена"));
 
-        // Создаем пользователя
-        User user = User.builder()
+        User.UserBuilder userBuilder = User.builder()
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .fullName(request.getFullName())
+                .fullName(request.getFullName().trim())
                 .phone(request.getPhone())
-                .isActive(true)
-                .build();
+                .isActive(true);
 
-        user.addRole(userRole);
+        if (isSpecialist) {
+            userBuilder
+                    .position(request.getPosition())
+                    .specialization(request.getSpecialization())
+                    .certificateNumber(request.getCertificateNumber());
+        }
+
+        User user = userBuilder.build();
+        user.addRole(role);
         user = userRepository.save(user);
 
         log.info("Зарегистрирован новый пользователь: {}", user.getEmail());

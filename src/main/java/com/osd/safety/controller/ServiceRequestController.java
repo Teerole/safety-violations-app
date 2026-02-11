@@ -33,8 +33,17 @@ public class ServiceRequestController {
     @Operation(summary = "Получить мои заявки")
     public ResponseEntity<Page<ServiceRequestDto>> getMyRequests(
             @CurrentUser UserPrincipal currentUser,
+            @RequestParam(required = false) RequestStatus status,
             Pageable pageable) {
-        Page<ServiceRequestDto> requests = requestService.getMyRequests(currentUser.getId(), pageable);
+        Page<ServiceRequestDto> requests = requestService.getMyRequests(currentUser.getId(), status, pageable);
+        return ResponseEntity.ok(requests);
+    }
+
+    @GetMapping("/all")
+    @PreAuthorize("hasAnyRole('SPECIALIST', 'ADMIN')")
+    @Operation(summary = "Получить все заявки (для админа/специалиста)")
+    public ResponseEntity<Page<ServiceRequestDto>> getAllRequests(Pageable pageable) {
+        Page<ServiceRequestDto> requests = requestService.getAllRequests(pageable);
         return ResponseEntity.ok(requests);
     }
 
@@ -57,8 +66,8 @@ public class ServiceRequestController {
     }
 
     @GetMapping("/status/{status}")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Получить заявки по статусу (только админ)")
+    @PreAuthorize("hasAnyRole('SPECIALIST', 'ADMIN')")
+    @Operation(summary = "Получить заявки по статусу")
     public ResponseEntity<Page<ServiceRequestDto>> getRequestsByStatus(
             @PathVariable RequestStatus status,
             Pageable pageable) {

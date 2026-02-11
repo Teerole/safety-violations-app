@@ -1,5 +1,6 @@
 package com.osd.safety.dto.safety;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,4 +25,21 @@ public class LocationDto {
     private String address;
     private BigDecimal accuracy;
     private LocalDateTime recordedAt;
+    private Boolean hasSos;
+    
+    /**
+     * Alias for userName to match frontend expectations
+     */
+    @JsonProperty("userFullName")
+    public String getUserFullName() {
+        return userName;
+    }
+    
+    /**
+     * Alias for recordedAt to match frontend expectations
+     */
+    @JsonProperty("timestamp")
+    public LocalDateTime getTimestamp() {
+        return recordedAt;
+    }
 }

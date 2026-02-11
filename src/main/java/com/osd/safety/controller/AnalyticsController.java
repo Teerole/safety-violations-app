@@ -6,11 +6,14 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 /**
@@ -19,7 +22,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/analytics")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('SPECIALIST', 'ADMIN')")
 @Tag(name = "Аналитика", description = "API для получения аналитики и статистики")
 public class AnalyticsController {
 
@@ -57,5 +60,40 @@ public class AnalyticsController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate) {
         Map<String, Object> stats = analyticsService.getSafetyStats(startDate, endDate);
         return ResponseEntity.ok(stats);
+    }
+
+    @GetMapping("/sos-by-hour")
+    @Operation(summary = "Получить распределение SOS по часам")
+    public ResponseEntity<Map<String, Object>> getSosByHour() {
+        Map<String, Object> stats = analyticsService.getSosByHour();
+        return ResponseEntity.ok(stats);
+    }
+
+    @GetMapping("/export")
+    @Operation(summary = "Экспорт отчета в Excel или CSV")
+    public ResponseEntity<byte[]> exportReport(
+            @RequestParam(defaultValue = "excel") String format) {
+        byte[] data = analyticsService.exportReport(format);
+        
+        String filename = "analytics_report_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        String contentType;
+        String extension;
+        
+        if ("csv".equalsIgnoreCase(format)) {
+            contentType = "text/csv";
+            extension = ".csv";
+        } else {
+            contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            extension = ".xlsx";
+        }
+        
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType(contentType));
+        headers.setContentDispositionFormData("attachment", filename + extension);
+        headers.setContentLength(data.length);
+        
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(data);
     }
 }

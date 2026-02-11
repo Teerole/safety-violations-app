@@ -1,6 +1,7 @@
 package com.osd.safety.service;
 
 import com.osd.safety.dto.safety.CreateTimerRequest;
+import com.osd.safety.dto.safety.SafetyConfirmationDto;
 import com.osd.safety.dto.safety.TaskTimerDto;
 import com.osd.safety.entity.SafetyConfirmation;
 import com.osd.safety.entity.TaskTimer;
@@ -170,6 +171,26 @@ public class TaskTimerService {
 
             log.warn("Таймер #{} просрочен! Пользователь: {}", timer.getId(), timer.getUser().getEmail());
         }
+    }
+
+    public Page<SafetyConfirmationDto> getMyConfirmations(Long userId, Pageable pageable) {
+        return confirmationRepository.findByUserIdOrderByConfirmedAtDesc(userId, pageable)
+                .map(this::mapConfirmationToDto);
+    }
+
+    private SafetyConfirmationDto mapConfirmationToDto(SafetyConfirmation confirmation) {
+        return SafetyConfirmationDto.builder()
+                .id(confirmation.getId())
+                .userId(confirmation.getUser().getId())
+                .userName(confirmation.getUser().getFullName())
+                .timerId(confirmation.getTimer() != null ? confirmation.getTimer().getId() : null)
+                .timerTaskName(confirmation.getTimer() != null ? confirmation.getTimer().getTaskName() : null)
+                .confirmationType(confirmation.getConfirmationType())
+                .latitude(confirmation.getLatitude())
+                .longitude(confirmation.getLongitude())
+                .notes(confirmation.getNotes())
+                .confirmedAt(confirmation.getConfirmedAt())
+                .build();
     }
 
     private TaskTimerDto mapToDto(TaskTimer timer) {

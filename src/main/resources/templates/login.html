@@ -115,7 +115,15 @@
                         fullName: data.fullName,
                         roles: data.roles
                     }));
-                    window.location.href = '/';
+                    
+                    // Редирект в зависимости от роли
+                    if (data.roles && (data.roles.includes('ROLE_ADMIN') || data.roles.includes('ADMIN'))) {
+                        window.location.href = '/admin/dashboard';
+                    } else if (data.roles && (data.roles.includes('ROLE_SPECIALIST') || data.roles.includes('SPECIALIST'))) {
+                        window.location.href = '/specialist/dashboard';
+                    } else {
+                        window.location.href = '/dashboard';
+                    }
                 } else {
                     alert('Неверный email или пароль');
                 }

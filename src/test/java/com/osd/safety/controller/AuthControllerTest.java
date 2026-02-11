@@ -15,7 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Set;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -47,6 +47,7 @@ class AuthControllerTest {
         registerRequest.setPassword("password123");
         registerRequest.setFirstName("Test");
         registerRequest.setLastName("User");
+        registerRequest.setRole("USER");
 
         loginRequest = new LoginRequest();
         loginRequest.setEmail("test@example.com");
@@ -58,7 +59,7 @@ class AuthControllerTest {
                 .userId(1L)
                 .email("test@example.com")
                 .fullName("Test User")
-                .roles(Set.of("USER"))
+                .roles(List.of("USER"))
                 .build();
     }
 

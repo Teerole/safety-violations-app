@@ -14,6 +14,15 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Контроллер для работы с пользователями
@@ -42,6 +51,30 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
+    @PostMapping("/me/avatar")
+    @Operation(summary = "Загрузить аватар")
+    public ResponseEntity<Map<String, String>> uploadAvatar(
+            @CurrentUser UserPrincipal currentUser,
+            @RequestParam("file") MultipartFile file) throws IOException {
+        
+        String originalFilename = file.getOriginalFilename();
+        String extension = originalFilename != null && originalFilename.contains(".")
+                ? originalFilename.substring(originalFilename.lastIndexOf("."))
+                : ".jpg";
+        String filename = UUID.randomUUID() + extension;
+        
+        Path uploadDir = Paths.get("uploads", "avatars");
+        Files.createDirectories(uploadDir);
+        Path filePath = uploadDir.resolve(filename);
+        Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+        
+        String avatarUrl = "/uploads/avatars/" + filename;
+        UpdateUserRequest request = UpdateUserRequest.builder().avatarUrl(avatarUrl).build();
+        userService.updateUser(currentUser.getId(), request);
+        
+        return ResponseEntity.ok(Map.of("avatarUrl", avatarUrl));
+    }
+
     @DeleteMapping("/me")
     @Operation(summary = "Удалить свой аккаунт")
     public ResponseEntity<Void> deleteCurrentUser(@CurrentUser UserPrincipal currentUser) {
@@ -54,6 +87,14 @@ public class UserController {
     @Operation(summary = "Получить всех пользователей (только админ)")
     public ResponseEntity<Page<UserDto>> getAllUsers(Pageable pageable) {
         Page<UserDto> users = userService.getAllUsers(pageable);
+        return ResponseEntity.ok(users);
+    }
+
+    @GetMapping("/specialists")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SPECIALIST')")
+    @Operation(summary = "Получить список специалистов")
+    public ResponseEntity<Page<UserDto>> getSpecialists(Pageable pageable) {
+        Page<UserDto> users = userService.getUsersByRole("SPECIALIST", pageable);
         return ResponseEntity.ok(users);
     }
 

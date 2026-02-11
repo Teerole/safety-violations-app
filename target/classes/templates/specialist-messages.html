@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сообщения - Панель специалиста</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <style>
+        :root { --primary-color: #2c5f2d; --secondary-color: #97bc62; }
+        body { background-color: #f8f9fa; }
+        .sidebar {
+            position: fixed; top: 0; left: 0; height: 100vh; width: 250px;
+            background-color: var(--primary-color); padding-top: 1rem; overflow-y: auto;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8); padding: 0.75rem 1rem;
+            margin: 0.2rem 0.5rem; border-radius: 0.5rem;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.1); color: white;
+        }
+        .main-content { margin-left: 250px; padding: 2rem; }
+        .btn-primary { background-color: var(--primary-color); border-color: var(--primary-color); }
+        .btn-primary:hover { background-color: #234a24; border-color: #234a24; }
+        .chat-container { height: calc(100vh - 200px); min-height: 500px; }
+        .conversation-list { height: 100%; overflow-y: auto; }
+        .conversation-item { cursor: pointer; transition: background-color 0.2s; }
+        .conversation-item:hover { background-color: #f0f0f0; }
+        .conversation-item.active { background-color: rgba(44, 95, 45, 0.1); border-left: 3px solid var(--primary-color); }
+        .messages-container { height: calc(100% - 70px); overflow-y: auto; }
+        .message { max-width: 70%; margin-bottom: 10px; }
+        .message.sent { margin-left: auto; }
+        .message.sent .message-content { background-color: var(--primary-color); color: white; border-radius: 15px 15px 0 15px; }
+        .message.received .message-content { background-color: #e9ecef; border-radius: 15px 15px 15px 0; }
+        .message-content { padding: 10px 15px; }
+        .message-time { font-size: 0.75rem; color: #6c757d; }
+        .message-input { border-top: 1px solid #dee2e6; }
+        .unread-badge { width: 20px; height: 20px; font-size: 0.7rem; }
+    </style>
+</head>
+<body>
+    <script>
+        (function() {
+            const token = localStorage.getItem('token');
+            if (!token) { window.location.replace('/login'); return; }
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const roles = user.roles || [];
+            if (roles.includes('ROLE_ADMIN') || roles.includes('ADMIN')) {
+                window.location.replace('/admin/dashboard'); return;
+            }
+            if (!roles.includes('ROLE_SPECIALIST') && !roles.includes('SPECIALIST')) {
+                window.location.replace('/dashboard'); return;
+            }
+        })();
+    </script>
+
+    <nav class="sidebar">
+        <div class="text-center mb-4">
+            <i class="bi bi-shield-check text-white" style="font-size: 2rem;"></i>
+            <h5 class="text-white mt-2">Панель специалиста</h5>
+        </div>
+        <ul class="nav flex-column">
+            <li class="nav-item"><a class="nav-link" href="/specialist/dashboard"><i class="bi bi-speedometer2 me-2"></i>Дашборд</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/violations"><i class="bi bi-exclamation-triangle me-2"></i>Нарушения</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/requests"><i class="bi bi-list-ul me-2"></i>Заявки</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/safety"><i class="bi bi-geo-alt me-2"></i>Безопасность</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/checklists"><i class="bi bi-check2-square me-2"></i>Чек-листы</a></li>
+            <li class="nav-item"><a class="nav-link active" href="/specialist/messages"><i class="bi bi-chat-dots me-2"></i>Сообщения</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/analytics"><i class="bi bi-graph-up me-2"></i>Аналитика</a></li>
+            <hr class="text-white mx-3">
+            <li class="nav-item"><a class="nav-link" href="/specialist/profile"><i class="bi bi-person me-2"></i>Профиль</a></li>
+            <li class="nav-item"><a class="nav-link text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-left me-2"></i>Выход</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-chat-dots me-2"></i>Сообщения</h2>
+            <button class="btn btn-primary" onclick="showNewMessageModal()">
+                <i class="bi bi-pencil-square me-1"></i>Новое сообщение
+            </button>
+        </div>
+
+        <div class="card chat-container">
+            <div class="row g-0 h-100">
+                <div class="col-md-4 border-end h-100">
+                    <div class="p-3 border-bottom">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" id="searchUser" placeholder="Поиск...">
+                        </div>
+                    </div>
+                    <div class="conversation-list" id="conversationList">
+                        <div class="text-center text-muted py-5">
+                            <div class="spinner-border spinner-border-sm"></div>
+                            <p class="mt-2 small">Загрузка диалогов...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-8 h-100 d-flex flex-column">
+                    <div class="p-3 border-bottom d-flex align-items-center" id="chatHeader">
+                        <div class="text-muted">Выберите диалог</div>
+                    </div>
+                    <div class="messages-container p-3" id="messagesContainer">
+                        <div class="text-center text-muted py-5">
+                            <i class="bi bi-chat-square-text" style="font-size: 3rem;"></i>
+                            <p class="mt-2">Выберите диалог для просмотра сообщений</p>
+                        </div>
+                    </div>
+                    <div class="message-input p-3" id="messageInputArea" style="display: none;">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="messageText" placeholder="Введите сообщение..." 
+                                   onkeypress="if(event.key === 'Enter') sendMessage()">
+                            <button class="btn btn-primary" onclick="sendMessage()">
+                                <i class="bi bi-send"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модальное окно: Новое сообщение -->
+    <div class="modal fade" id="newMessageModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Новое сообщение</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Получатель</label>
+                        <select class="form-select" id="recipientId">
+                            <option value="">Выберите получателя</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Сообщение</label>
+                        <textarea class="form-control" id="newMessageText" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" onclick="sendNewMessage()">Отправить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <script>
+        const token = localStorage.getItem('token');
+        const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        let currentConversationUserId = null;
+        let stompClient = null;
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+        }
+
+        async function loadConversations() {
+            try {
+                const response = await fetch('/api/messages/conversations', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const conversations = await response.json();
+                
+                const container = document.getElementById('conversationList');
+                if (conversations.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center text-muted py-5">
+                            <i class="bi bi-chat-square" style="font-size: 2rem;"></i>
+                            <p class="mt-2 small">Нет диалогов</p>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = conversations.map(c => `
+                        <div class="conversation-item p-3 border-bottom ${c.partnerId === currentConversationUserId ? 'active' : ''}" 
+                             onclick="openConversation(${c.partnerId}, '${c.partnerName}')">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong>${c.partnerName}</strong>
+                                    <p class="mb-0 small text-muted text-truncate" style="max-width: 200px;">
+                                        ${c.lastMessage || 'Нет сообщений'}
+                                    </p>
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted">${c.lastMessageAt ? formatTime(c.lastMessageAt) : ''}</small>
+                                    ${c.unreadCount > 0 ? `<span class="badge bg-danger rounded-pill unread-badge d-block mt-1">${c.unreadCount}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        async function openConversation(userId, userName) {
+            currentConversationUserId = userId;
+            
+            document.getElementById('chatHeader').innerHTML = `
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2" 
+                         style="width: 40px; height: 40px;">
+                        <i class="bi bi-person"></i>
+                    </div>
+                    <strong>${userName}</strong>
+                </div>
+            `;
+            
+            document.getElementById('messageInputArea').style.display = 'block';
+            document.querySelectorAll('.conversation-item').forEach(item => item.classList.remove('active'));
+            
+            await loadMessages(userId);
+            await markAsRead(userId);
+            loadConversations();
+        }
+
+        async function loadMessages(userId) {
+            try {
+                const response = await fetch(`/api/messages/${userId}?size=50`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await response.json();
+                const messages = data.content || data;
+                
+                const container = document.getElementById('messagesContainer');
+                if (messages.length === 0) {
+                    container.innerHTML = `<div class="text-center text-muted py-5"><p>Нет сообщений</p></div>`;
+                } else {
+                    container.innerHTML = messages.map(m => `
+                        <div class="message ${m.senderId === currentUser.id ? 'sent' : 'received'}">
+                            <div class="message-content">${m.content}</div>
+                            <div class="message-time ${m.senderId === currentUser.id ? 'text-end' : ''}">${formatTime(m.createdAt)}</div>
+                        </div>
+                    `).join('');
+                    container.scrollTop = container.scrollHeight;
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageText');
+            const content = input.value.trim();
+            if (!content || !currentConversationUserId) return;
+            
+            try {
+                const response = await fetch('/api/messages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ receiverId: currentConversationUserId, content })
+                });
+                if (response.ok) {
+                    input.value = '';
+                    await loadMessages(currentConversationUserId);
+                    await loadConversations();
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        async function markAsRead(userId) {
+            try {
+                await fetch(`/api/messages/${userId}/read`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        function showNewMessageModal() {
+            loadAllUsers();
+            new bootstrap.Modal(document.getElementById('newMessageModal')).show();
+        }
+
+        async function loadAllUsers() {
+            try {
+                // Load regular users via /api/users/role/USER (accessible by specialist)
+                const usersRes = await fetch('/api/users/role/USER?size=100', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                const usersData = await usersRes.json();
+                const users = usersData.content || usersData;
+                
+                const select = document.getElementById('recipientId');
+                let options = '<option value="">Выберите получателя</option>';
+                
+                if (users.length > 0) {
+                    options += '<optgroup label="Пользователи">';
+                    users.forEach(u => {
+                        options += `<option value="${u.id}">${u.fullName || u.email}</option>`;
+                    });
+                    options += '</optgroup>';
+                }
+                
+                select.innerHTML = options;
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        async function sendNewMessage() {
+            const recipientId = document.getElementById('recipientId').value;
+            const content = document.getElementById('newMessageText').value.trim();
+            
+            if (!recipientId || !content) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/messages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ receiverId: parseInt(recipientId), content })
+                });
+                
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('newMessageModal')).hide();
+                    document.getElementById('newMessageText').value = '';
+                    await loadConversations();
+                    const recipientName = document.querySelector(`#recipientId option[value="${recipientId}"]`).textContent;
+                    openConversation(parseInt(recipientId), recipientName);
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        function connectWebSocket() {
+            const socket = new SockJS('/ws');
+            stompClient = Stomp.over(socket);
+            stompClient.debug = null;
+            
+            stompClient.connect({}, function(frame) {
+                stompClient.subscribe(`/user/${currentUser.id}/queue/messages`, function(message) {
+                    const data = JSON.parse(message.body);
+                    if (currentConversationUserId === data.senderId) {
+                        loadMessages(currentConversationUserId);
+                    }
+                    loadConversations();
+                });
+            });
+        }
+
+        function formatTime(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            const today = new Date();
+            if (date.toDateString() === today.toDateString()) {
+                return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            }
+            return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadConversations();
+            connectWebSocket();
+        });
+    </script>
+</body>
+</html>

@@ -28,6 +28,12 @@ public class ChecklistItem {
     @Column(name = "item_text", nullable = false, length = 500)
     private String itemText;
 
+    @Column(name = "description", length = 1000)
+    private String description;
+
+    @Column(name = "comment", length = 1000)
+    private String comment;
+
     @Column(name = "is_completed")
     @Builder.Default
     private Boolean isCompleted = false;

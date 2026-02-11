@@ -5,8 +5,8 @@ import com.osd.safety.dto.violation.ViolationDto;
 import com.osd.safety.entity.User;
 import com.osd.safety.entity.Violation;
 import com.osd.safety.entity.ViolationCategory;
-import com.osd.safety.entity.ViolationSeverity;
-import com.osd.safety.entity.ViolationStatus;
+import com.osd.safety.entity.enums.ViolationSeverity;
+import com.osd.safety.entity.enums.ViolationStatus;
 import com.osd.safety.exception.ResourceNotFoundException;
 import com.osd.safety.repository.UserRepository;
 import com.osd.safety.repository.ViolationCategoryRepository;
@@ -53,8 +53,7 @@ class ViolationServiceTest {
     void setUp() {
         reporter = new User();
         reporter.setId(1L);
-        reporter.setFirstName("Test");
-        reporter.setLastName("User");
+        reporter.setFullName("Test User");
         reporter.setEmail("test@example.com");
 
         category = new ViolationCategory();
@@ -85,7 +84,7 @@ class ViolationServiceTest {
         when(violationRepository.save(any(Violation.class))).thenReturn(violation);
 
         // When
-        ViolationDto result = violationService.createViolation(createRequest, 1L);
+        ViolationDto result = violationService.createViolation(1L, createRequest);
 
         // Then
         assertNotNull(result);
@@ -98,11 +97,12 @@ class ViolationServiceTest {
     @Test
     void createViolation_CategoryNotFound_ThrowsException() {
         // Given
+        when(userRepository.findById(1L)).thenReturn(Optional.of(reporter));
         when(categoryRepository.findById(1L)).thenReturn(Optional.empty());
 
         // When & Then
         assertThrows(ResourceNotFoundException.class, 
-                () -> violationService.createViolation(createRequest, 1L));
+                () -> violationService.createViolation(1L, createRequest));
         verify(violationRepository, never()).save(any(Violation.class));
     }
 

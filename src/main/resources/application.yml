@@ -5,8 +5,8 @@ spring:
   # Database Configuration
   datasource:
     url: jdbc:postgresql://localhost:5432/safety_violations_db
-    username: postgres
-    password: postgres
+    username: safety_violations
+    password: Knight250105
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10

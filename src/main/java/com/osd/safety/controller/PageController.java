@@ -12,7 +12,7 @@ public class PageController {
 
     @GetMapping("/")
     public String index() {
-        return "index";
+        return "redirect:/login";
     }
 
     @GetMapping("/login")
@@ -22,7 +22,17 @@ public class PageController {
 
     @GetMapping("/register")
     public String register() {
-        return "register";
+        return "register-choice";
+    }
+
+    @GetMapping("/register/user")
+    public String registerUser() {
+        return "register-user";
+    }
+
+    @GetMapping("/register/specialist")
+    public String registerSpecialist() {
+        return "register-specialist";
     }
 
     @GetMapping("/dashboard")
@@ -62,67 +72,113 @@ public class PageController {
 
     @GetMapping("/news")
     public String news() {
-        return "index";
+        return "news";
     }
 
     @GetMapping("/reference")
     public String reference() {
-        return "index";
+        return "reference";
     }
 
     @GetMapping("/profile")
     public String profile() {
-        return "index";
+        return "profile";
     }
 
     @GetMapping("/requests")
     public String requests() {
-        return "index";
+        return "requests";
     }
 
     @GetMapping("/messages")
     public String messages() {
-        return "index";
+        return "messages";
     }
 
     // Admin pages
+    @GetMapping("/admin/dashboard")
+    public String adminDashboard() {
+        return "admin-dashboard";
+    }
+
     @GetMapping("/admin/users")
     public String adminUsers() {
-        return "dashboard";
+        return "users";
     }
 
     @GetMapping("/admin/violations")
     public String adminViolations() {
-        return "dashboard";
+        return "admin-violations";
     }
 
     @GetMapping("/admin/requests")
     public String adminRequests() {
-        return "dashboard";
+        return "admin-requests";
     }
 
     @GetMapping("/admin/safety")
     public String adminSafety() {
-        return "dashboard";
+        return "admin-safety";
     }
 
     @GetMapping("/admin/services")
     public String adminServices() {
-        return "dashboard";
+        return "admin-services";
     }
 
     @GetMapping("/admin/news")
     public String adminNews() {
-        return "dashboard";
+        return "admin-news";
     }
 
     @GetMapping("/admin/analytics")
     public String adminAnalytics() {
-        return "dashboard";
+        return "admin-analytics";
     }
 
     @GetMapping("/admin/settings")
     public String adminSettings() {
-        return "dashboard";
+        return "admin-settings";
+    }
+
+    // Specialist pages
+    @GetMapping("/specialist/dashboard")
+    public String specialistDashboard() {
+        return "specialist-dashboard";
+    }
+
+    @GetMapping("/specialist/violations")
+    public String specialistViolations() {
+        return "specialist-violations";
+    }
+
+    @GetMapping("/specialist/requests")
+    public String specialistRequests() {
+        return "specialist-requests";
+    }
+
+    @GetMapping("/specialist/safety")
+    public String specialistSafety() {
+        return "specialist-safety";
+    }
+
+    @GetMapping("/specialist/checklists")
+    public String specialistChecklists() {
+        return "specialist-checklists";
+    }
+
+    @GetMapping("/specialist/messages")
+    public String specialistMessages() {
+        return "specialist-messages";
+    }
+
+    @GetMapping("/specialist/analytics")
+    public String specialistAnalytics() {
+        return "specialist-analytics";
+    }
+
+    @GetMapping("/specialist/profile")
+    public String specialistProfile() {
+        return "specialist-profile";
     }
 }

@@ -1,6 +1,7 @@
 package com.osd.safety.controller;
 
 import com.osd.safety.dto.safety.CreateTimerRequest;
+import com.osd.safety.dto.safety.SafetyConfirmationDto;
 import com.osd.safety.dto.safety.TaskTimerDto;
 import com.osd.safety.security.CurrentUser;
 import com.osd.safety.security.UserPrincipal;
@@ -44,6 +45,12 @@ public class TaskTimerController {
     public ResponseEntity<List<TaskTimerDto>> getMyActiveTimers(@CurrentUser UserPrincipal currentUser) {
         List<TaskTimerDto> timers = timerService.getMyActiveTimers(currentUser.getId());
         return ResponseEntity.ok(timers);
+    }
+
+    @GetMapping("/my/active")
+    @Operation(summary = "Получить мои активные таймеры (алиас)")
+    public ResponseEntity<List<TaskTimerDto>> getMyActiveTimersAlias(@CurrentUser UserPrincipal currentUser) {
+        return getMyActiveTimers(currentUser);
     }
 
     @GetMapping("/my/history")
@@ -97,5 +104,14 @@ public class TaskTimerController {
             @CurrentUser UserPrincipal currentUser) {
         TaskTimerDto timer = timerService.cancelTimer(id, currentUser.getId());
         return ResponseEntity.ok(timer);
+    }
+
+    @GetMapping("/confirmations/my")
+    @Operation(summary = "Получить историю подтверждений безопасности")
+    public ResponseEntity<Page<SafetyConfirmationDto>> getMyConfirmations(
+            @CurrentUser UserPrincipal currentUser,
+            Pageable pageable) {
+        Page<SafetyConfirmationDto> confirmations = timerService.getMyConfirmations(currentUser.getId(), pageable);
+        return ResponseEntity.ok(confirmations);
     }
 }

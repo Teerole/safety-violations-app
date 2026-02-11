@@ -33,8 +33,15 @@ public class ServiceRequestService {
     private final ServiceRepository serviceRepository;
     private final UserRepository userRepository;
 
-    public Page<ServiceRequestDto> getMyRequests(Long userId, Pageable pageable) {
+    public Page<ServiceRequestDto> getMyRequests(Long userId, RequestStatus status, Pageable pageable) {
+        if (status != null) {
+            return requestRepository.findByUserIdAndStatus(userId, status, pageable).map(this::mapToDto);
+        }
         return requestRepository.findByUserId(userId, pageable).map(this::mapToDto);
+    }
+
+    public Page<ServiceRequestDto> getAllRequests(Pageable pageable) {
+        return requestRepository.findAll(pageable).map(this::mapToDto);
     }
 
     public Page<ServiceRequestDto> getIncomingRequests(Long specialistId, Pageable pageable) {
@@ -112,12 +119,20 @@ public class ServiceRequestService {
         boolean isOwner = request.getUser().getId().equals(userId);
         boolean isSpecialist = request.getSpecialist() != null && request.getSpecialist().getId().equals(userId);
 
-        if (!isOwner && !isSpecialist) {
+        // Проверяем, является ли пользователь админом
+        User currentUser = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь", "id", userId));
+        boolean isAdmin = currentUser.getRoles().stream()
+                .anyMatch(r -> r.getName().equals("ROLE_ADMIN"));
+
+        if (!isOwner && !isSpecialist && !isAdmin) {
             throw new ForbiddenException("Нет прав на изменение статуса заявки");
         }
 
-        // Валидация переходов статусов
-        validateStatusTransition(request.getStatus(), dto.getStatus(), isOwner, isSpecialist);
+        // Валидация переходов статусов (админ может делать любые переходы)
+        if (!isAdmin) {
+            validateStatusTransition(request.getStatus(), dto.getStatus(), isOwner, isSpecialist);
+        }
 
         request.setStatus(dto.getStatus());
         request = requestRepository.save(request);

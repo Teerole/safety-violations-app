@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой профиль - Панель специалиста</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <style>
+        :root { --primary-color: #2c5f2d; --secondary-color: #97bc62; }
+        body { background-color: #f8f9fa; }
+        .sidebar {
+            position: fixed; top: 0; left: 0; height: 100vh; width: 250px;
+            background-color: var(--primary-color); padding-top: 1rem; overflow-y: auto;
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8); padding: 0.75rem 1rem;
+            margin: 0.2rem 0.5rem; border-radius: 0.5rem;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.1); color: white;
+        }
+        .main-content { margin-left: 250px; padding: 2rem; }
+        .btn-primary { background-color: var(--primary-color); border-color: var(--primary-color); }
+        .btn-primary:hover { background-color: #234a24; border-color: #234a24; }
+        .avatar { width: 120px; height: 120px; background-color: var(--primary-color); color: white; font-size: 3rem; }
+    </style>
+</head>
+<body>
+    <script>
+        (function() {
+            const token = localStorage.getItem('token');
+            if (!token) { window.location.replace('/login'); return; }
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const roles = user.roles || [];
+            if (roles.includes('ROLE_ADMIN') || roles.includes('ADMIN')) {
+                window.location.replace('/admin/dashboard'); return;
+            }
+            if (!roles.includes('ROLE_SPECIALIST') && !roles.includes('SPECIALIST')) {
+                window.location.replace('/dashboard'); return;
+            }
+        })();
+    </script>
+
+    <nav class="sidebar">
+        <div class="text-center mb-4">
+            <i class="bi bi-shield-check text-white" style="font-size: 2rem;"></i>
+            <h5 class="text-white mt-2">Панель специалиста</h5>
+        </div>
+        <ul class="nav flex-column">
+            <li class="nav-item"><a class="nav-link" href="/specialist/dashboard"><i class="bi bi-speedometer2 me-2"></i>Дашборд</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/violations"><i class="bi bi-exclamation-triangle me-2"></i>Нарушения</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/requests"><i class="bi bi-list-ul me-2"></i>Заявки</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/safety"><i class="bi bi-geo-alt me-2"></i>Безопасность</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/checklists"><i class="bi bi-check2-square me-2"></i>Чек-листы</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/messages"><i class="bi bi-chat-dots me-2"></i>Сообщения</a></li>
+            <li class="nav-item"><a class="nav-link" href="/specialist/analytics"><i class="bi bi-graph-up me-2"></i>Аналитика</a></li>
+            <hr class="text-white mx-3">
+            <li class="nav-item"><a class="nav-link active" href="/specialist/profile"><i class="bi bi-person me-2"></i>Профиль</a></li>
+            <li class="nav-item"><a class="nav-link text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-left me-2"></i>Выход</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <h2 class="mb-4"><i class="bi bi-person me-2"></i>Мой профиль</h2>
+
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <div class="position-relative d-inline-block mb-3">
+                            <img id="avatarImg" src="/images/default-avatar.png" class="rounded-circle" style="width: 120px; height: 120px; object-fit: cover; border: 3px solid #e9ecef;" alt="Аватар">
+                            <label for="avatarInput" class="btn btn-sm btn-primary rounded-circle position-absolute bottom-0 end-0" style="width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                <i class="bi bi-camera"></i>
+                            </label>
+                            <input type="file" id="avatarInput" accept="image/*" style="display: none;" onchange="uploadAvatar(this)">
+                        </div>
+                        <h4 id="profileName">-</h4>
+                        <p class="text-muted" id="profileEmail">-</p>
+                        <span class="badge bg-success">Специалист</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Редактировать профиль</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="profileForm">
+                            <div class="mb-3">
+                                <label class="form-label">ФИО *</label>
+                                <input type="text" class="form-control" id="fullName" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" id="email" disabled>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Телефон</label>
+                                <input type="tel" class="form-control" id="phone" placeholder="+7 (XXX) XXX-XX-XX">
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1"></i>Сохранить изменения
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-key me-2"></i>Изменить пароль</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="passwordForm">
+                            <div class="mb-3">
+                                <label class="form-label">Текущий пароль</label>
+                                <input type="password" class="form-control" id="currentPassword" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Новый пароль</label>
+                                <input type="password" class="form-control" id="newPassword" required minlength="6">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Подтвердите новый пароль</label>
+                                <input type="password" class="form-control" id="confirmPassword" required>
+                            </div>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="bi bi-shield-lock me-1"></i>Изменить пароль
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const token = localStorage.getItem('token');
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+        }
+
+        async function loadProfile() {
+            try {
+                const response = await fetch('/api/users/me', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const user = await response.json();
+                
+                document.getElementById('profileName').textContent = user.fullName || '-';
+                document.getElementById('profileEmail').textContent = user.email || '-';
+                document.getElementById('fullName').value = user.fullName || '';
+                document.getElementById('email').value = user.email || '';
+                document.getElementById('phone').value = user.phone || '';
+                if (user.avatarUrl) {
+                    document.getElementById('avatarImg').src = user.avatarUrl;
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки профиля:', error);
+            }
+        }
+
+        async function uploadAvatar(input) {
+            if (!input.files || !input.files[0]) return;
+            const formData = new FormData();
+            formData.append('file', input.files[0]);
+            try {
+                const response = await fetch('/api/users/me/avatar', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    body: formData
+                });
+                if (response.ok) {
+                    const result = await response.json();
+                    document.getElementById('avatarImg').src = result.avatarUrl;
+                    alert('Аватар обновлен!');
+                } else {
+                    alert('Ошибка загрузки аватара');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert('Ошибка подключения');
+            }
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                fullName: document.getElementById('fullName').value,
+                phone: document.getElementById('phone').value
+            };
+            
+            try {
+                const response = await fetch('/api/users/me', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    alert('Профиль успешно обновлен!');
+                    loadProfile();
+                } else {
+                    alert('Ошибка при обновлении профиля');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        });
+
+        document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            if (newPassword !== confirmPassword) {
+                alert('Пароли не совпадают!');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/users/me/password', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        currentPassword: document.getElementById('currentPassword').value,
+                        newPassword: newPassword
+                    })
+                });
+                
+                if (response.ok) {
+                    alert('Пароль успешно изменен!');
+                    document.getElementById('passwordForm').reset();
+                } else {
+                    alert('Ошибка при изменении пароля');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', loadProfile);
+    </script>
+</body>
+</html>
